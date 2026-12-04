@@ -1,60 +1,59 @@
-import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from './lib/api.js';
-import { applyThemePref, getStoredThemePref } from './lib/theme.js';
-import { useState } from 'react';
-import type { ThemePref } from '@hackmate/shared';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AppShell } from './app/AppShell.js';
+import { LoginPage, SignupPage } from './features/auth/AuthPages.js';
+import { useMe } from './features/auth/queries.js';
+import { ProfilePage } from './features/profile/ProfilePage.js';
 
-interface HealthResponse {
-  ok: boolean;
-  api: boolean;
-  db: boolean;
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const { data: user, isLoading, isError } = useMe();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--text-muted)] text-sm">
+        Loading session...
+      </div>
+    );
+  }
+
+  if (isError || !user) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?next=${next}`} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function DashboardPlaceholder() {
+  const { data: user } = useMe();
+  return (
+    <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-4">
+      <h1 className="text-xl font-semibold tracking-tight">
+        Welcome back, {user?.displayName}
+      </h1>
+      <p className="text-sm text-[var(--text-muted)]">
+        Your groups and upcoming hackathons will appear here.
+      </p>
+    </div>
+  );
 }
 
 export function App() {
-  const [theme, setTheme] = useState<ThemePref>(() => getStoredThemePref());
-  const health = useQuery({
-    queryKey: ['healthz'],
-    queryFn: () => apiFetch<HealthResponse>('/api/v1/healthz'),
-  });
-
-  const cycleTheme = () => {
-    const next: ThemePref = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
-    setTheme(next);
-    applyThemePref(next);
-  };
-
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--bg)] text-[var(--text)]">
-      <div className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold tracking-tight">HackMate</h1>
-          <button
-            type="button"
-            onClick={cycleTheme}
-            className="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:opacity-90 cursor-pointer"
-          >
-            Theme: {theme}
-          </button>
-        </div>
-        <p className="text-sm text-[var(--text-muted)]">
-          Collaborative hackathon &amp; event calendar.
-        </p>
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm tabular-nums">
-          {health.isLoading && <span>Checking stack status...</span>}
-          {health.isError && <span className="text-[var(--danger)]">API unreachable</span>}
-          {health.data && (
-            <div className="flex items-center gap-3">
-              <span className={health.data.api ? 'text-[var(--success)]' : 'text-[var(--danger)]'}>
-                API {health.data.api ? 'ok' : 'down'}
-              </span>
-              <span className="text-[var(--text-muted)]">/</span>
-              <span className={health.data.db ? 'text-[var(--success)]' : 'text-[var(--danger)]'}>
-                DB {health.data.db ? 'ok' : 'down'}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        }
+      >
+        <Route path="/" element={<DashboardPlaceholder />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/g/:groupId" element={<DashboardPlaceholder />} />
+      </Route>
+    </Routes>
   );
 }

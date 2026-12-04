@@ -11,7 +11,30 @@ export class ApiClientError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+let refreshPromise: Promise<boolean> | null = null;
+
+async function tryRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch('/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'HackMate' },
+      credentials: 'include',
+    })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  allowRetry = true,
+): Promise<T> {
+  const url = path.startsWith('/') ? path : `/${path}`;
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
     headers.set('Content-Type', 'application/json');
@@ -20,11 +43,22 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set('X-Requested-With', 'HackMate');
   }
 
-  const res = await fetch(path.startsWith('/') ? path : `/${path}`, {
+  const res = await fetch(url, {
     ...init,
     headers,
     credentials: 'include',
   });
+
+  if (
+    res.status === 401 &&
+    allowRetry &&
+    !url.startsWith('/api/v1/auth/')
+  ) {
+    const refreshed = await tryRefresh();
+    if (refreshed) {
+      return apiFetch<T>(path, init, false);
+    }
+  }
 
   if (res.status === 204) {
     return undefined as T;

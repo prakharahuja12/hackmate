@@ -10,7 +10,10 @@ import { pinoHttp } from 'pino-http';
 import { getEnv } from './config/env.js';
 import { logger } from './config/logger.js';
 import { isDbConnected } from './db/connect.js';
+import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler } from './middleware/error.js';
+import { authRouter } from './modules/auth/routes.js';
+import { usersRouter } from './modules/users/routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,6 +63,10 @@ export function createApp(): Express {
 
   app.get('/healthz', healthHandler);
   app.get('/api/v1/healthz', healthHandler);
+
+  app.use('/api/v1', csrfProtection);
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/me', usersRouter);
 
   // Serve built web app in production
   if (env.NODE_ENV === 'production') {
