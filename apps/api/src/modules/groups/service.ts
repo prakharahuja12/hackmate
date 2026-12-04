@@ -2,9 +2,12 @@ import crypto from 'node:crypto';
 import type {
   CreateGroupInput,
   GroupRole,
+  UpdateGroupCategoriesInput,
   UpdateGroupInput,
+  UpdateGroupStatusesInput,
 } from '@hackmate/shared';
 import {
+  Event,
   Group,
   Invite,
   Membership,
@@ -376,4 +379,80 @@ export function generateInviteCode(): string {
     code += alphabet[bytes[i]! % alphabet.length];
   }
   return code;
+}
+
+export async function updateGroupStatuses(
+  groupId: string,
+  input: UpdateGroupStatusesInput,
+) {
+  const gid = toObjectId(groupId, 'groupId');
+  const group = await Group.findById(gid);
+  if (!group) throw new AppError(404, 'NOT_FOUND', 'Group not found');
+
+  const newKeys = new Set(input.statuses.map((s) => s.key));
+  const removedKeys = group.statuses
+    .map((s) => s.key)
+    .filter((k) => !newKeys.has(k));
+
+  for (const oldKey of removedKeys) {
+    const inUse = await Event.countDocuments(
+      scopedFilter(gid, { deletedAt: null, statusKey: oldKey }),
+    );
+    if (inUse > 0) {
+      const targetKey = input.reassignMap?.[oldKey];
+      if (!targetKey || !newKeys.has(targetKey)) {
+        throw new AppError(
+          409,
+          'STATUS_IN_USE',
+          `Status "${oldKey}" is in use by ${inUse} event(s); provide reassignMap`,
+        );
+      }
+      await Event.updateMany(
+        scopedFilter(gid, { deletedAt: null, statusKey: oldKey }),
+        { $set: { statusKey: targetKey } },
+      );
+    }
+  }
+
+  group.set('statuses', input.statuses);
+  await group.save();
+  return serializeGroup(group);
+}
+
+export async function updateGroupCategories(
+  groupId: string,
+  input: UpdateGroupCategoriesInput,
+) {
+  const gid = toObjectId(groupId, 'groupId');
+  const group = await Group.findById(gid);
+  if (!group) throw new AppError(404, 'NOT_FOUND', 'Group not found');
+
+  const newKeys = new Set(input.categories.map((c) => c.key));
+  const removedKeys = group.categories
+    .map((c) => c.key)
+    .filter((k) => !newKeys.has(k));
+
+  for (const oldKey of removedKeys) {
+    const inUse = await Event.countDocuments(
+      scopedFilter(gid, { deletedAt: null, categoryKey: oldKey }),
+    );
+    if (inUse > 0) {
+      const targetKey = input.reassignMap?.[oldKey];
+      if (!targetKey || !newKeys.has(targetKey)) {
+        throw new AppError(
+          409,
+          'CATEGORY_IN_USE',
+          `Category "${oldKey}" is in use by ${inUse} event(s); provide reassignMap`,
+        );
+      }
+      await Event.updateMany(
+        scopedFilter(gid, { deletedAt: null, categoryKey: oldKey }),
+        { $set: { categoryKey: targetKey } },
+      );
+    }
+  }
+
+  group.set('categories', input.categories);
+  await group.save();
+  return serializeGroup(group);
 }

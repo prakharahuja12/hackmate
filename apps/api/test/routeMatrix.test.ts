@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { clearTestDb, startTestDb, stopTestDb } from './helpers.js';
 
 interface RouteCheck {
-  method: 'get' | 'post' | 'patch' | 'delete';
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: (groupId: string) => string;
   body?: Record<string, unknown>;
   minRole: 'member' | 'admin' | 'owner';
@@ -45,6 +45,25 @@ export const GROUP_ROUTES: RouteCheck[] = [
   { method: 'get', path: (g) => `/api/v1/groups/${g}/invites`, minRole: 'admin' },
   { method: 'post', path: (g) => `/api/v1/groups/${g}/invites`, body: {}, minRole: 'admin' },
   { method: 'delete', path: (g) => `/api/v1/groups/${g}/invites/${DUMMY_ID}`, minRole: 'admin' },
+  {
+    method: 'put',
+    path: (g) => `/api/v1/groups/${g}/statuses`,
+    body: { statuses: [{ key: 'to_register', label: 'To Register', color: '#64748b', order: 0 }] },
+    minRole: 'admin',
+  },
+  {
+    method: 'put',
+    path: (g) => `/api/v1/groups/${g}/categories`,
+    body: { categories: [{ key: 'hackathon', label: 'Hackathon', color: '#6366f1' }] },
+    minRole: 'admin',
+  },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/events`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/events`, body: {}, minRole: 'member' },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}`, minRole: 'member' },
+  { method: 'patch', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}`, body: {}, minRole: 'member' },
+  { method: 'delete', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/pin`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/bookmark`, minRole: 'member' },
 ];
 
 describe('Route-matrix authorization test (T2.4)', () => {

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './app/AppShell.js';
 import { LoginPage, SignupPage } from './features/auth/AuthPages.js';
 import { useMe } from './features/auth/queries.js';
+import { CalendarPage } from './features/calendar/CalendarPage.js';
 import { GroupLayout } from './features/groups/GroupLayout.js';
 import { GroupSettingsPage } from './features/groups/GroupSettingsPage.js';
 import { JoinInvitePage } from './features/groups/JoinInvitePage.js';
@@ -63,7 +64,7 @@ export function App() {
         <Route path="/" element={<DashboardPlaceholder />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/g/:groupId" element={<GroupLayout />}>
-          <Route index element={<SectionPlaceholder title="Calendar" />} />
+          <Route index element={<CalendarPage />} />
           <Route path="tasks" element={<SectionPlaceholder title="Tasks" />} />
           <Route path="notes" element={<SectionPlaceholder title="Notes" />} />
           <Route path="activity" element={<SectionPlaceholder title="Activity" />} />

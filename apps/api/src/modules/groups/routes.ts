@@ -3,8 +3,10 @@ import {
   createGroupSchema,
   joinGroupSchema,
   transferOwnershipSchema,
+  updateGroupCategoriesSchema,
   updateGroupMuteSchema,
   updateGroupSchema,
+  updateGroupStatusesSchema,
   updateMemberRoleSchema,
 } from '@hackmate/shared';
 import { authenticate } from '../../middleware/auth.js';
@@ -177,6 +179,36 @@ groupsRouter.patch(
         req.body.muted,
       );
       res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+groupsRouter.put(
+  '/:groupId/statuses',
+  requireGroupMember,
+  requirePermission('group:manage_statuses'),
+  validateBody(updateGroupStatusesSchema),
+  async (req, res, next) => {
+    try {
+      const group = await groupsService.updateGroupStatuses(req.groupId!, req.body);
+      res.json({ group });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+groupsRouter.put(
+  '/:groupId/categories',
+  requireGroupMember,
+  requirePermission('group:manage_statuses'),
+  validateBody(updateGroupCategoriesSchema),
+  async (req, res, next) => {
+    try {
+      const group = await groupsService.updateGroupCategories(req.groupId!, req.body);
+      res.json({ group });
     } catch (err) {
       next(err);
     }
