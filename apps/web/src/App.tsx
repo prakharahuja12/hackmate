@@ -2,6 +2,9 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './app/AppShell.js';
 import { LoginPage, SignupPage } from './features/auth/AuthPages.js';
 import { useMe } from './features/auth/queries.js';
+import { GroupLayout } from './features/groups/GroupLayout.js';
+import { GroupSettingsPage } from './features/groups/GroupSettingsPage.js';
+import { JoinInvitePage } from './features/groups/JoinInvitePage.js';
 import { ProfilePage } from './features/profile/ProfilePage.js';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -32,9 +35,15 @@ function DashboardPlaceholder() {
         Welcome back, {user?.displayName}
       </h1>
       <p className="text-sm text-[var(--text-muted)]">
-        Your groups and upcoming hackathons will appear here.
+        Select a group from the sidebar or create a new one to start planning.
       </p>
     </div>
+  );
+}
+
+function SectionPlaceholder({ title }: { title: string }) {
+  return (
+    <div className="p-6 text-sm text-[var(--text-muted)]">{title} coming in next milestone.</div>
   );
 }
 
@@ -43,6 +52,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/join/:code" element={<JoinInvitePage />} />
       <Route
         element={
           <RequireAuth>
@@ -52,7 +62,13 @@ export function App() {
       >
         <Route path="/" element={<DashboardPlaceholder />} />
         <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/g/:groupId" element={<DashboardPlaceholder />} />
+        <Route path="/g/:groupId" element={<GroupLayout />}>
+          <Route index element={<SectionPlaceholder title="Calendar" />} />
+          <Route path="tasks" element={<SectionPlaceholder title="Tasks" />} />
+          <Route path="notes" element={<SectionPlaceholder title="Notes" />} />
+          <Route path="activity" element={<SectionPlaceholder title="Activity" />} />
+          <Route path="settings" element={<GroupSettingsPage />} />
+        </Route>
       </Route>
     </Routes>
   );

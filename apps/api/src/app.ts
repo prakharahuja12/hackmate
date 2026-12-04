@@ -13,6 +13,8 @@ import { isDbConnected } from './db/connect.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/routes.js';
+import { groupsRouter } from './modules/groups/routes.js';
+import { groupInvitesRouter, publicInvitesRouter } from './modules/invites/routes.js';
 import { usersRouter } from './modules/users/routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -67,6 +69,9 @@ export function createApp(): Express {
   app.use('/api/v1', csrfProtection);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/me', usersRouter);
+  app.use('/api/v1/invites', publicInvitesRouter);
+  app.use('/api/v1/groups', groupsRouter);
+  app.use('/api/v1/groups/:groupId/invites', groupInvitesRouter);
 
   // Serve built web app in production
   if (env.NODE_ENV === 'production') {
