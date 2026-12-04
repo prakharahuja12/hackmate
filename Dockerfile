@@ -1,13 +1,14 @@
-FROM node:22-alpine AS base
-RUN corepack enable && corepack prepare pnpm@10 --activate
+FROM node:22-slim AS base
+RUN npm install -g pnpm@12.16.1
 WORKDIR /app
 
 FROM base AS deps
+ENV MONGOMS_DISABLE_POSTINSTALL=1
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --allow-build=argon2 --allow-build=esbuild
 
 FROM deps AS build
 COPY tsconfig.base.json ./
