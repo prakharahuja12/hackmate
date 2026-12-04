@@ -1,12 +1,17 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './app/AppShell.js';
+import { ActivityPage } from './features/activity/ActivityPage.js';
 import { LoginPage, SignupPage } from './features/auth/AuthPages.js';
 import { useMe } from './features/auth/queries.js';
 import { CalendarPage } from './features/calendar/CalendarPage.js';
+import { DashboardPage } from './features/dashboard/DashboardPage.js';
 import { GroupLayout } from './features/groups/GroupLayout.js';
 import { GroupSettingsPage } from './features/groups/GroupSettingsPage.js';
 import { JoinInvitePage } from './features/groups/JoinInvitePage.js';
+import { NotesPage } from './features/notes/NotesPage.js';
 import { ProfilePage } from './features/profile/ProfilePage.js';
+import { SocketProvider } from './features/sync/SocketProvider.js';
+import { TasksPage } from './features/tasks/TasksPage.js';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -28,26 +33,6 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function DashboardPlaceholder() {
-  const { data: user } = useMe();
-  return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">
-        Welcome back, {user?.displayName}
-      </h1>
-      <p className="text-sm text-[var(--text-muted)]">
-        Select a group from the sidebar or create a new one to start planning.
-      </p>
-    </div>
-  );
-}
-
-function SectionPlaceholder({ title }: { title: string }) {
-  return (
-    <div className="p-6 text-sm text-[var(--text-muted)]">{title} coming in next milestone.</div>
-  );
-}
-
 export function App() {
   return (
     <Routes>
@@ -57,17 +42,19 @@ export function App() {
       <Route
         element={
           <RequireAuth>
-            <AppShell />
+            <SocketProvider>
+              <AppShell />
+            </SocketProvider>
           </RequireAuth>
         }
       >
-        <Route path="/" element={<DashboardPlaceholder />} />
+        <Route path="/" element={<DashboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/g/:groupId" element={<GroupLayout />}>
           <Route index element={<CalendarPage />} />
-          <Route path="tasks" element={<SectionPlaceholder title="Tasks" />} />
-          <Route path="notes" element={<SectionPlaceholder title="Notes" />} />
-          <Route path="activity" element={<SectionPlaceholder title="Activity" />} />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="notes" element={<NotesPage />} />
+          <Route path="activity" element={<ActivityPage />} />
           <Route path="settings" element={<GroupSettingsPage />} />
         </Route>
       </Route>

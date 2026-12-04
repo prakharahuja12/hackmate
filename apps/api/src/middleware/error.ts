@@ -33,10 +33,17 @@ export function errorHandler(
   }
 
   if (err instanceof ZodError) {
+    const first = err.issues[0];
+    const field = first?.path.join('.');
+    const message = first
+      ? field
+        ? `${field}: ${first.message}`
+        : first.message
+      : 'Validation failed';
     res.status(400).json({
       error: {
         code: 'VALIDATION',
-        message: 'Validation failed',
+        message,
         details: err.flatten(),
       },
     });

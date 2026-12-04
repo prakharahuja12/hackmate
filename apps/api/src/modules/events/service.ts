@@ -13,6 +13,9 @@ import {
 import { Event, EventUserState, Group } from '../../db/models/index.js';
 import { scopedFilter, toObjectId } from '../../db/scoped.js';
 import { AppError } from '../../middleware/error.js';
+import { emitToGroup } from '../../realtime/emit.js';
+import { syncEventReminderJobs } from '../../jobs/reminders.js';
+import { recordActivity } from '../activity/service.js';
 
 export interface SerializedEvent {
   id: string;
@@ -301,8 +304,26 @@ export async function createEvent(groupId: string, userId: string, input: Create
     version: 1,
   });
 
+  const serialized = serializeEvent(ev.toObject(), false);
+  emitToGroup(groupId, {
+    type: 'event:created',
+    groupId,
+    entityId: serialized.id,
+    version: serialized.version,
+    actorId: userId,
+  });
+  await recordActivity({
+    groupId,
+    actorId: userId,
+    type: 'event:created',
+    entityType: 'event',
+    entityId: serialized.id,
+    summary: `added event "${serialized.title}"`,
+  });
+  await syncEventReminderJobs(serialized.id);
+
   return {
-    event: serializeEvent(ev.toObject(), false),
+    event: serialized,
     conflicts,
   };
 }
@@ -369,6 +390,23 @@ export async function updateEvent(
     deadlines: event.deadlines,
   });
 
+  emitToGroup(groupId, {
+    type: 'event:updated',
+    groupId,
+    entityId: event.id,
+    version: event.version,
+    actorId: userId,
+  });
+  await recordActivity({
+    groupId,
+    actorId: userId,
+    type: 'event:updated',
+    entityType: 'event',
+    entityId: event.id,
+    summary: `updated event "${event.title}"`,
+  });
+  await syncEventReminderJobs(event.id);
+
   return { event, conflicts };
 }
 
@@ -389,6 +427,22 @@ export async function deleteEvent(
   }
   ev.deletedAt = new Date();
   await ev.save();
+
+  emitToGroup(groupId, {
+    type: 'event:deleted',
+    groupId,
+    entityId: eventId,
+    actorId: userId,
+  });
+  await recordActivity({
+    groupId,
+    actorId: userId,
+    type: 'event:deleted',
+    entityType: 'event',
+    entityId: eventId,
+    summary: `deleted event "${ev.title}"`,
+  });
+  await syncEventReminderJobs(eventId);
 }
 
 export async function togglePin(groupId: string, eventId: string) {

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Calendar, LogOut, Moon, Plus, Sun, User, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui/Button.js';
+import { CommandPalette } from '../components/ui/CommandPalette.js';
 import { applyThemePref } from '../lib/theme.js';
 import { useLogout, useMe, useUpdateProfile } from '../features/auth/queries.js';
 import { CreateGroupDialog, JoinGroupDialog } from '../features/groups/GroupDialogs.js';
 import { useGroups } from '../features/groups/queries.js';
+import { NotificationBell } from '../features/notifications/NotificationBell.js';
 
 export function AppShell() {
   const { data: user } = useMe();
@@ -35,10 +37,13 @@ export function AppShell() {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col border-r border-[var(--border)] bg-[var(--surface)] p-4 justify-between shrink-0">
         <div className="space-y-6 overflow-y-auto">
-          <Link to="/" className="flex items-center gap-2 font-semibold text-base tracking-tight">
-            <Calendar className="w-5 h-5 text-[var(--accent)]" />
-            <span>HackMate</span>
-          </Link>
+          <div className="flex items-center justify-between">
+            <Link to="/" className="flex items-center gap-2 font-semibold text-base tracking-tight">
+              <Calendar className="w-5 h-5 text-[var(--accent)]" />
+              <span>HackMate</span>
+            </Link>
+            <NotificationBell />
+          </div>
 
           <nav className="space-y-1 text-sm">
             <NavLink
@@ -178,6 +183,7 @@ export function AppShell() {
           <span>HackMate</span>
         </Link>
         <div className="flex items-center gap-1">
+          <NotificationBell />
           <Button type="button" variant="ghost" size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="w-4 h-4" />
           </Button>
@@ -215,6 +221,7 @@ export function AppShell() {
 
       <CreateGroupDialog open={createOpen} onOpenChange={setCreateOpen} />
       <JoinGroupDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      <CommandPalette />
     </div>
   );
 }

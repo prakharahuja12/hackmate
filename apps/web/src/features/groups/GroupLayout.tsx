@@ -1,10 +1,21 @@
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { Activity, Calendar, CheckSquare, FileText, Settings } from 'lucide-react';
+import { useSocket } from '../sync/SocketProvider.js';
 import { useGroup } from './queries.js';
 
 export function GroupLayout() {
   const { groupId } = useParams<{ groupId: string }>();
   const { data: group, isLoading, isError } = useGroup(groupId);
+  const { joinGroup, leaveGroup, onlineByGroup, connected } = useSocket();
+
+  useEffect(() => {
+    if (groupId && group && connected) {
+      joinGroup(groupId);
+      return () => leaveGroup(groupId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId, Boolean(group), connected]);
 
   if (isLoading) {
     return (
@@ -44,11 +55,21 @@ export function GroupLayout() {
           >
             {group.emoji}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-lg font-semibold tracking-tight truncate">{group.name}</h1>
             {group.description && (
               <p className="text-xs text-[var(--text-muted)] truncate">{group.description}</p>
             )}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] shrink-0">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                connected ? 'bg-[var(--success)]' : 'bg-[var(--text-muted)]'
+              }`}
+            />
+            <span className="tabular-nums">
+              {(onlineByGroup[group.id]?.length ?? 0) || 1} online
+            </span>
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto -mb-px">

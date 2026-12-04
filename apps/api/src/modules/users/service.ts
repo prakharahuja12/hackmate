@@ -1,6 +1,15 @@
 import argon2 from 'argon2';
 import type { ChangePasswordInput, UpdateProfileInput } from '@hackmate/shared';
-import { User } from '../../db/models/index.js';
+import {
+  Group,
+  Membership,
+  PushSubscription,
+  RefreshToken,
+  Task,
+  TeamMember,
+  User,
+} from '../../db/models/index.js';
+import { toObjectId } from '../../db/scoped.js';
 import { AppError } from '../../middleware/error.js';
 import { serializeUser } from '../auth/service.js';
 
@@ -46,4 +55,41 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   }
   user.passwordHash = await argon2.hash(input.newPassword, { type: argon2.argon2id });
   await user.save();
+}
+
+export async function deleteMe(userId: string) {
+  const uid = toObjectId(userId, 'userId');
+  const ownedGroups = await Membership.countDocuments({ userId: uid, role: 'owner' });
+  if (ownedGroups > 0) {
+    throw new AppError(
+      409,
+      'OWNER_MUST_TRANSFER',
+      'Transfer ownership of your groups before deleting your account',
+    );
+  }
+
+  const memberships = await Membership.find({ userId: uid }).select('groupId').lean();
+  const groupIds = memberships.map((m) => m.groupId);
+
+  await Promise.all([
+    Membership.deleteMany({ userId: uid }),
+    Group.updateMany({ _id: { $in: groupIds } }, { $inc: { memberCount: -1 } }),
+    Task.updateMany({ assigneeIds: uid }, { $pull: { assigneeIds: uid } }),
+    TeamMember.deleteMany({ userId: uid }),
+    PushSubscription.deleteMany({ userId: uid }),
+    RefreshToken.updateMany({ userId: uid, revokedAt: null }, { $set: { revokedAt: new Date() } }),
+    User.updateOne(
+      { _id: uid },
+      {
+        $set: {
+          email: `deleted_${userId}@deleted.local`,
+          displayName: 'Deleted User',
+          bio: '',
+          skills: [],
+          passwordHash: 'deleted',
+          deletedAt: new Date(),
+        },
+      },
+    ),
+  ]);
 }

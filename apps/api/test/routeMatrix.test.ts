@@ -64,6 +64,17 @@ export const GROUP_ROUTES: RouteCheck[] = [
   { method: 'delete', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}`, minRole: 'member' },
   { method: 'post', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/pin`, minRole: 'member' },
   { method: 'post', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/bookmark`, minRole: 'member' },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/activity`, minRole: 'member' },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/tasks`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/tasks`, body: {}, minRole: 'member' },
+  { method: 'patch', path: (g) => `/api/v1/groups/${g}/tasks/${DUMMY_ID}`, body: {}, minRole: 'member' },
+  { method: 'delete', path: (g) => `/api/v1/groups/${g}/tasks/${DUMMY_ID}`, minRole: 'member' },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/notes`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/notes`, body: {}, minRole: 'member' },
+  { method: 'patch', path: (g) => `/api/v1/groups/${g}/notes/${DUMMY_ID}`, body: {}, minRole: 'member' },
+  { method: 'delete', path: (g) => `/api/v1/groups/${g}/notes/${DUMMY_ID}`, minRole: 'member' },
+  { method: 'get', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/teams`, minRole: 'member' },
+  { method: 'post', path: (g) => `/api/v1/groups/${g}/events/${DUMMY_ID}/teams`, body: {}, minRole: 'member' },
 ];
 
 describe('Route-matrix authorization test (T2.4)', () => {

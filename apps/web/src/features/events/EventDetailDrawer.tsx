@@ -18,6 +18,7 @@ import {
 import { Button } from '../../components/ui/Button.js';
 import { ApiClientError } from '../../lib/api.js';
 import { formatCountdown, formatTimeInTz } from '../../lib/calendarLayout.js';
+import { EventTeamsSection } from '../teams/EventTeamsSection.js';
 import {
   useAddChecklistItem,
   useAddSubmissionLink,
@@ -375,6 +376,8 @@ export function EventDetailDrawer({
             {linkError && <p className="text-xs text-[var(--danger)]">{linkError}</p>}
           </div>
         </div>
+
+        <EventTeamsSection groupId={groupId} eventId={ev.id} />
 
         <div className="pt-4 border-t border-[var(--border)] flex justify-end">
           <Button

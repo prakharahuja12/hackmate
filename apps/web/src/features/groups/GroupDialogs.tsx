@@ -27,7 +27,12 @@ export function CreateGroupDialog({
     e.preventDefault();
     setError(null);
     try {
-      const { group } = await createGroup.mutateAsync({ name, description, emoji, color });
+      const { group } = await createGroup.mutateAsync({
+        name: name.trim(),
+        description: description.trim(),
+        emoji: emoji.trim() || '🚀',
+        color,
+      });
       onOpenChange(false);
       setName('');
       setDescription('');

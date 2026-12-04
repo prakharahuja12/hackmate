@@ -34,3 +34,12 @@ usersRouter.post('/password', validateBody(changePasswordSchema), async (req, re
     next(err);
   }
 });
+
+usersRouter.delete('/', async (req, res, next) => {
+  try {
+    await usersService.deleteMe(req.userId!);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});

@@ -34,7 +34,12 @@ export const createGroupSchema = z
   .object({
     name: z.string().trim().min(1, 'Group name is required').max(80),
     description: z.string().trim().max(400).default(''),
-    emoji: z.string().trim().min(1).max(8).default('🚀'),
+    emoji: z
+      .string()
+      .trim()
+      .max(32)
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : '🚀')),
     color: hexColorSchema.default('#6366f1'),
   })
   .strict();
